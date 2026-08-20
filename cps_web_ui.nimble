@@ -1,0 +1,16 @@
+version = "1.0.0"
+author = "Gabriel Arroyo"
+description = "React-like Nim frontend framework targeting standalone WebAssembly."
+license = "MIT"
+srcDir = "src"
+skipDirs = @["tests", "examples", "benchmarks", ".github", "scripts"]
+
+requires "nim >= 2.0.0"
+
+
+task test, "Run the project test suite":
+  exec "nim c -r tests/ui/test_dsl_macro.nim"
+  exec "nim c -r tests/ui/test_hooks_state.nim"
+  exec "nim c -r tests/ui/test_reconciler_keyed.nim"
+  exec "nim c -r tests/ui/test_router_match_precedence.nim"
+
