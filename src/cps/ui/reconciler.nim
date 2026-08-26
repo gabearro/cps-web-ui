@@ -146,13 +146,22 @@ proc keyFor(node: VNode, idx: int): string =
   else:
     "i:" & $idx
 
+template reconcilerFailure(message: string) =
+  when defined(wasm):
+    # Standalone WASM cannot unwind catchable exceptions. A Defect reaches the
+    # host panic hook with the original invariant text instead of the opaque
+    # "exception handling is not available" message from embedded.nim.
+    raiseAssert(message)
+  else:
+    raise newException(ValueError, message)
+
 proc ensureNoDuplicateKeys(children: seq[VNode], label: string) =
   var seen = initHashSet[string]()
   for child in children:
     if child == nil or child.key.len == 0:
       continue
     if child.key in seen:
-      raise newException(ValueError, "UI reconciler error: duplicate key '" & child.key & "' in " & label)
+      reconcilerFailure("UI reconciler error: duplicate key '" & child.key & "' in " & label)
     seen.incl(child.key)
 
 proc ensureAllChildrenKeyed(children: seq[VNode], label: string) =
@@ -160,8 +169,7 @@ proc ensureAllChildrenKeyed(children: seq[VNode], label: string) =
     if child == nil:
       continue
     if child.key.len == 0:
-      raise newException(
-        ValueError,
+      reconcilerFailure(
         "UI reconciler error: mixed keyed/unkeyed siblings in " & label &
         "; missing key at index " & $i
       )

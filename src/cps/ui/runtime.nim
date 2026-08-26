@@ -562,11 +562,14 @@ proc nimui_start*(selectorPtr: pointer, selectorLen: int32) {.exportc.} =
   var selector = "#app"
   if selectorPtr != nil and selectorLen > 0:
     selector = stringFromPtr(selectorPtr, selectorLen)
-  try:
+  when defined(wasm):
     start(selector)
-  except Exception as e:
-    uiRt.fatal = true
-    reportUiError("nimui_start", e)
+  else:
+    try:
+      start(selector)
+    except Exception as e:
+      uiRt.fatal = true
+      reportUiError("nimui_start", e)
 
 proc nimui_hydrate*(selectorPtr: pointer, selectorLen: int32) {.exportc.} =
   ensureNimInitialized()
@@ -574,22 +577,31 @@ proc nimui_hydrate*(selectorPtr: pointer, selectorLen: int32) {.exportc.} =
   var selector = "#app"
   if selectorPtr != nil and selectorLen > 0:
     selector = stringFromPtr(selectorPtr, selectorLen)
-  try:
+  when defined(wasm):
     startHydrate(selector)
-  except Exception as e:
-    uiRt.fatal = true
-    reportUiError("nimui_hydrate", e)
+  else:
+    try:
+      startHydrate(selector)
+    except Exception as e:
+      uiRt.fatal = true
+      reportUiError("nimui_hydrate", e)
 
 proc nimui_flush*() {.exportc.} =
   clearLastUiError()
-  try:
+  when defined(wasm):
     if isFlushPending():
       runScheduledFlush()
     else:
       flush()
-  except Exception as e:
-    uiRt.fatal = true
-    reportUiError("nimui_flush", e)
+  else:
+    try:
+      if isFlushPending():
+        runScheduledFlush()
+      else:
+        flush()
+    except Exception as e:
+      uiRt.fatal = true
+      reportUiError("nimui_flush", e)
 
 proc nimui_unmount*() {.exportc.} =
   unmount()

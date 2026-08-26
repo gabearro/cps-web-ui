@@ -29,7 +29,7 @@ generated WebAssembly module and JavaScript.
 ## Install
 
 ```sh
-nimble install https://github.com/gabearro/cps-web-ui@#v1.0.0
+nimble install https://github.com/gabearro/cps-web-ui@#v1.0.1
 ```
 
 ## Counter component
@@ -129,7 +129,11 @@ This repository contains the framework itself and its schema/runtime tests.
 ```sh
 nimble install -d -y
 nimble test
+nimble testMms
 ```
+
+The library supports ARC, ORC, and AtomicARC. `nimble testMms` runs the
+same supported surface under all three memory managers.
 
 The default suite covers the DSL, state hooks, keyed reconciliation, and route
 precedence. The source tree also retains the broader browser and WASM fixtures
@@ -138,4 +142,3 @@ used for integration work.
 ## License
 
 MIT
-

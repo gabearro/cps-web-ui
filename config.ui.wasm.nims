@@ -35,6 +35,16 @@ if wasiSysroot.len == 0:
 if wasiSysroot.len > 0:
   switch("passC", "-isystem " & wasiSysroot & "/include/wasm32-wasi")
   switch("passC", "-isystem " & wasiSysroot & "/include")
+  let wasiLibc = wasiSysroot & "/lib/wasm32-wasi/libc.a"
+  if fileExists(wasiLibc):
+    switch("passL", "-Wl,--undefined=memcpy")
+    switch("passL", "-Wl,--undefined=memset")
+    switch("passL", wasiLibc)
+
+let compilerRtBuiltins = getEnv("WASM_COMPILER_RT_BUILTINS")
+if compilerRtBuiltins.len > 0 and fileExists(compilerRtBuiltins):
+  switch("passL", "-Wl,--undefined=__multi3")
+  switch("passL", compilerRtBuiltins)
 
 switch("passC", "-fvisibility=hidden")
 switch("passC", "-fdata-sections")

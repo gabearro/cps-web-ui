@@ -111,6 +111,11 @@ fi
 WASM_CLANG_DIR="$(cd "$(dirname "$WASM_CLANG")" && pwd)"
 export PATH="$WASM_CLANG_DIR:$PATH"
 
+WASM_COMPILER_RT_BUILTINS="$($WASM_CLANG --target=wasm32-unknown-unknown-wasm --print-libgcc-file-name 2>/dev/null || true)"
+if [[ ! -f "$WASM_COMPILER_RT_BUILTINS" ]]; then
+  WASM_COMPILER_RT_BUILTINS="$(find /usr/lib/llvm-* -path '*/lib/wasi/libclang_rt.builtins-wasm32.a' -type f -print -quit 2>/dev/null || true)"
+fi
+
 if ! command -v wasm-ld >/dev/null 2>&1; then
   echo "wasm-ld not found on PATH (install Homebrew package: lld)" >&2
   exit 1
@@ -135,10 +140,16 @@ echo "  sysroot: $SYSROOT"
 echo "  clang:   $WASM_CLANG"
 
 cd "$PROJECT_DIR"
-WASI_SYSROOT="$SYSROOT" nim c -d:release -d:uiWasm --out:"$OUT" "$ENTRY"
+WASI_SYSROOT="$SYSROOT" \
+WASM_COMPILER_RT_BUILTINS="$WASM_COMPILER_RT_BUILTINS" \
+  nim c -d:release -d:uiWasm --out:"$OUT" "$ENTRY"
 
 if command -v wasm-opt >/dev/null 2>&1; then
-  wasm-opt --enable-bulk-memory --enable-bulk-memory-opt -O3 --vacuum "$OUT" -o "$OUT"
+  wasm_opt_features=(--enable-bulk-memory)
+  if wasm-opt --help 2>&1 | grep -q -- '--enable-bulk-memory-opt'; then
+    wasm_opt_features+=(--enable-bulk-memory-opt)
+  fi
+  wasm-opt "${wasm_opt_features[@]}" -O3 --vacuum "$OUT" -o "$OUT"
   echo "Applied wasm-opt optimization."
 fi
 
