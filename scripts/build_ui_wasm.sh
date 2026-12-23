@@ -111,9 +111,25 @@ fi
 WASM_CLANG_DIR="$(cd "$(dirname "$WASM_CLANG")" && pwd)"
 export PATH="$WASM_CLANG_DIR:$PATH"
 
-WASM_COMPILER_RT_BUILTINS="$($WASM_CLANG --target=wasm32-unknown-unknown-wasm --print-libgcc-file-name 2>/dev/null || true)"
+WASM_COMPILER_RT_BUILTINS="${WASM_COMPILER_RT_BUILTINS:-$("$WASM_CLANG" --target=wasm32-unknown-unknown-wasm --print-libgcc-file-name 2>/dev/null || true)}"
 if [[ ! -f "$WASM_COMPILER_RT_BUILTINS" ]]; then
   WASM_COMPILER_RT_BUILTINS="$(find /usr/lib/llvm-* -path '*/lib/wasi/libclang_rt.builtins-wasm32.a' -type f -print -quit 2>/dev/null || true)"
+fi
+
+# Homebrew LLVM may ship only Darwin builtins. Zig also provides compiler-rt
+# source, which can supply the missing wasm intrinsics without a WASI runtime.
+if [[ ! -f "$WASM_COMPILER_RT_BUILTINS" ]] && command -v zig >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then
+  zig_prefix="$(brew --prefix zig 2>/dev/null || true)"
+  if [[ -f "$zig_prefix/lib/zig/compiler_rt.zig" ]]; then
+    rt_dir="${XDG_CACHE_HOME:-$HOME/.cache}/cps-web-ui/$(zig version)"
+    mkdir -p "$rt_dir"
+    WASM_COMPILER_RT_BUILTINS="$rt_dir/compiler-rt-wasm32.a"
+    if [[ ! -s "$WASM_COMPILER_RT_BUILTINS" ]]; then
+      zig build-lib "$zig_prefix/lib/zig/compiler_rt.zig" -target wasm32-freestanding \
+        -O ReleaseSmall -femit-bin="$WASM_COMPILER_RT_BUILTINS.$$.a"
+      mv "$WASM_COMPILER_RT_BUILTINS.$$.a" "$WASM_COMPILER_RT_BUILTINS"
+    fi
+  fi
 fi
 
 if ! command -v wasm-ld >/dev/null 2>&1; then

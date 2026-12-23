@@ -16,7 +16,6 @@ switch("define", "nimPreviewFloatRoundtrip")
 switch("opt", "size")
 
 let target = "wasm32-unknown-unknown-wasm"
-switch("passC", "--target=" & target)
 switch("passL", "--target=" & target)
 switch("passL", "-fuse-ld=lld")
 switch("passL", "-nostdlib")
@@ -32,10 +31,15 @@ if wasiSysroot.len == 0:
   elif exists("/usr/share/wasi-sysroot"):
     wasiSysroot = "/usr/share/wasi-sysroot"
 
+# New wasi-libc headers require a WASI target and use the Preview 1 name.
+let preview1 = fileExists(wasiSysroot & "/include/wasm32-wasip1/string.h") and
+  not fileExists(wasiSysroot & "/include/wasm32-wasi/string.h")
+let wasiArch = if preview1: "wasm32-wasip1" else: "wasm32-wasi"
+switch("passC", "--target=" & (if preview1: wasiArch else: target))
 if wasiSysroot.len > 0:
-  switch("passC", "-isystem " & wasiSysroot & "/include/wasm32-wasi")
+  switch("passC", "-isystem " & wasiSysroot & "/include/" & wasiArch)
   switch("passC", "-isystem " & wasiSysroot & "/include")
-  let wasiLibc = wasiSysroot & "/lib/wasm32-wasi/libc.a"
+  let wasiLibc = wasiSysroot & "/lib/" & wasiArch & "/libc.a"
   if fileExists(wasiLibc):
     switch("passL", "-Wl,--undefined=memcpy")
     switch("passL", "-Wl,--undefined=memset")
